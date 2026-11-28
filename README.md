@@ -17,8 +17,9 @@ Vite reenvía `/api/*` al servicio de Render configurado en `API_PROXY_TARGET`; 
 ## Despliegue en Vercel
 
 - Usa `npm run build` como comando de compilación y `dist` como directorio de salida.
+- Deja `Root Directory` como `.` (raíz del repositorio), para que Vercel lea `vercel.json`.
 - Importa `.env.example` o configura `VITE_API_BASE_URL=/api` en las variables de entorno de Vercel.
-- `vercel.json` reenvía `/api/*` al servicio de Render y enruta las demás rutas de React. Si cambia la URL del backend, actualiza el destino en `vercel.json`.
+- `vercel.json` sirve primero los archivos existentes, reenvía `/api/*` al servicio de Render y dirige las demás rutas de React a `index.html`. Si cambia la URL del backend, actualiza el destino en `vercel.json`.
 - En Render configura `DJANGO_CSRF_TRUSTED_ORIGINS` con los orígenes HTTPS de producción de Vercel, separados por comas, por ejemplo `https://tu-app.vercel.app,https://tu-dominio.cl`. Después de cambiarlo, vuelve a desplegar el backend.
 
 El proxy hace que las peticiones del navegador sean del mismo origen que el frontend; no requiere publicar secretos en Vite ni habilitar CORS para este flujo. Los archivos `.env` y `.env.local` están ignorados por Git. No incluyas contraseñas ni secretos del servidor en variables `VITE_*`.
