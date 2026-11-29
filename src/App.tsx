@@ -20,6 +20,7 @@ import EvaluacionesPage from './pages/EvaluacionesPage'
 import HabilidadesPedagogicasPage from './pages/HabilidadesPedagogicasPage'
 import AccessDeniedPage from './pages/AccessDeniedPage'
 import UserSettingsPage from './pages/UserSettingsPage'
+import UsersPage from './pages/UsersPage'
 import {
   deleteAssignment,
   deleteAttendance,
@@ -400,6 +401,20 @@ function App() {
                 />
               ) : (
                 <Navigate to="/" replace />
+              )
+            }
+          />
+          <Route
+            path="usuarios"
+            element={
+              isAdmin && authenticatedUser ? (
+                <UsersPage
+                  user={authenticatedUser}
+                  assignments={assignments}
+                  onLogout={handleLogout}
+                />
+              ) : (
+                <Navigate to="/acceso-denegado" replace />
               )
             }
           />

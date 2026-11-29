@@ -383,3 +383,75 @@
   margin-top: 8px;
 }
 
+.users-management-panel {
+  max-width: 880px;
+  margin-bottom: 24px;
+}
+
+.users-management-panel select[multiple] {
+  min-height: 120px;
+}
+
+.users-list-panel {
+  padding: 28px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.7);
+}
+
+.users-list-panel h2 {
+  margin-top: 0;
+  color: #f8fafc;
+}
+
+.users-table-scroll {
+  overflow-x: auto;
+}
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #e2e8f0;
+  text-align: left;
+}
+
+.users-table th,
+.users-table td {
+  padding: 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  white-space: nowrap;
+}
+
+.users-table th {
+  color: #94a3b8;
+  font-size: 0.84rem;
+}
+
+.users-table-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.users-table-actions button {
+  padding: 8px 12px;
+}
+
+.users-delete-button {
+  border: 1px solid #ef4444;
+  border-radius: 8px;
+  background: transparent;
+  color: #fecaca;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.users-delete-button:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.16);
+}
+
+.users-table-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+

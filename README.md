@@ -26,7 +26,7 @@ El proxy hace que las peticiones del navegador sean del mismo origen que el fron
 
 ## Cuentas y permisos
 
-El backend usa sesiones Django y protección CSRF. Las cuentas nuevas creadas desde la pantalla de registro reciben el rol `consulta` (solo lectura). Un administrador puede cambiar el rol desde Django Admin. Los roles del backend son:
+El backend usa sesiones Django y protección CSRF. La primera cuenta creada cuando la base de datos está vacía recibe el rol `administrador`; los registros públicos posteriores reciben el rol `consulta` (solo lectura). Los administradores pueden crear, editar, asignar roles y eliminar cuentas desde la sección **Usuarios** del frontend; esos cambios se guardan en los mismos modelos de Django que usa Django Administration. Los roles del backend son:
 
 - `administrador`: administra alumnos y asignaturas.
 - `profesor`: actualiza alumnos asignados, registra asistencia y evaluaciones.
@@ -34,6 +34,8 @@ El backend usa sesiones Django y protección CSRF. Las cuentas nuevas creadas de
 - `consulta`: consulta los datos sin modificarlos.
 
 La edición de correo, nombre y contraseña se realiza en el perfil; los cambios de correo o contraseña requieren la contraseña actual.
+
+La sección **Usuarios** está disponible solo para administradores. La cuenta actual se edita desde **Configurar usuario**; las cuentas superusuario se mantienen desde Django Administration y no se pueden eliminar desde el frontend. Para cuentas con rol profesor, también se deben seleccionar sus asignaturas.
 
 ## Backend y datos existentes
 

@@ -101,7 +101,7 @@ const LandingPage = ({ onLogin, onRegister }: LandingPageProps) => {
             <h2>{isCreatingAccount ? 'Crear cuenta' : 'Inicia sesión'}</h2>
             <p>
               {isCreatingAccount
-                ? 'Crea una cuenta de consulta. Un administrador puede asignarte otro rol.'
+                ? 'La primera cuenta obtiene rol administrador; las siguientes reciben consulta y un administrador puede asignarles otro rol.'
                 : 'Accede a la plataforma para consultar y gestionar la información académica.'}
             </p>
           </div>

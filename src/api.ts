@@ -8,6 +8,20 @@ export type AppUser = {
   role: UserRole
 }
 
+export type ManagedUser = AppUser & {
+  asignaturas: number[]
+  isSuperuser: boolean
+}
+
+export type UserAccountChanges = {
+  email: string
+  firstName: string
+  lastName: string
+  role: UserRole
+  asignaturas: number[]
+  password?: string
+}
+
 export class ApiError extends Error {
   readonly status: number
 
@@ -156,3 +170,20 @@ export const updateUserProfile = (changes: UserProfileChanges) =>
     method: 'POST',
     body: changes,
   })
+
+export const getManagedUsers = () => apiRequest<ManagedUser[]>('/auth/users/')
+
+export const createManagedUser = (changes: UserAccountChanges & { password: string }) =>
+  apiRequest<ManagedUser>('/auth/users/', {
+    method: 'POST',
+    body: changes,
+  })
+
+export const updateManagedUser = (id: number, changes: UserAccountChanges) =>
+  apiRequest<ManagedUser>(`/auth/users/${id}/`, {
+    method: 'PATCH',
+    body: changes,
+  })
+
+export const deleteManagedUser = (id: number) =>
+  apiRequest<void>(`/auth/users/${id}/`, { method: 'DELETE' })

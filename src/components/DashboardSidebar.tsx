@@ -19,6 +19,10 @@ const DashboardSidebar = ({ onLogout }: DashboardSidebarProps) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
   const user = useContext(AuthContext)
+  const visibleMenuItems =
+    user?.role === 'administrador'
+      ? [...menuItems, { to: '/menu/usuarios', label: 'Usuarios' }]
+      : menuItems
   const accountLabel =
     [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || 'Usuario'
 
@@ -47,7 +51,7 @@ const DashboardSidebar = ({ onLogout }: DashboardSidebarProps) => {
         aria-label="Navegación principal"
       >
         <div className="sidebar-links">
-          {menuItems.map(({ to, label }) => (
+          {visibleMenuItems.map(({ to, label }) => (
             <NavLink
               key={to}
               to={to}
