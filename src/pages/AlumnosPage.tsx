@@ -4,6 +4,9 @@ import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSid
 import { competencyTypeLabels, getCompetencyType, parseCompetencyType, type CompetencyType } from '../utils/competencies'
 import type { PedagogicalSkill } from './HabilidadesPedagogicasPage'
 import { matchesSearch } from '../utils/search'
+import Pagination from '../components/Pagination'
+import { usePagination } from '../utils/pagination'
+import { sortStudentsBySurname } from '../utils/list-order'
 
 export type Student = {
   id: number
@@ -101,12 +104,15 @@ const AlumnosPage = ({
       getCompetencyType(competency.competencyType) === competencyFilter,
   )
 
-  const filteredStudents = students.filter((student) =>
-    matchesSearch(
-      `${student.nombres} ${student.primerApellido} ${student.segundoApellido}`,
-      nameSearch,
+  const filteredStudents = sortStudentsBySurname(
+    students.filter((student) =>
+      matchesSearch(
+        `${student.nombres} ${student.primerApellido} ${student.segundoApellido}`,
+        nameSearch,
+      ),
     ),
   )
+  const studentPagination = usePagination(filteredStudents)
 
   const openNewStudentForm = () => {
     if (!canEdit) return
@@ -558,7 +564,10 @@ const AlumnosPage = ({
                     type="search"
                     placeholder="Nombre o apellido"
                     value={nameSearch}
-                    onChange={(event) => setNameSearch(event.target.value)}
+                    onChange={(event) => {
+                      setNameSearch(event.target.value)
+                      studentPagination.setPage(1)
+                    }}
                   />
                 </label>
               </div>
@@ -580,7 +589,7 @@ const AlumnosPage = ({
               </div>
             ) : (
               <ul className="students-list">
-                {filteredStudents.map((student) => (
+                {studentPagination.pageItems.map((student) => (
                   <li className="student-row" key={student.id}>
                     <span className="student-name">
                       {student.nombres} {student.primerApellido} {student.segundoApellido}
@@ -642,6 +651,12 @@ const AlumnosPage = ({
                 ))}
               </ul>
             )}
+            <Pagination
+              itemCount={filteredStudents.length}
+              page={studentPagination.page}
+              pageCount={studentPagination.pageCount}
+              onPageChange={studentPagination.setPage}
+            />
           </section>
         )}
       </main>

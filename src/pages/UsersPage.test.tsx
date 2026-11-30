@@ -72,4 +72,38 @@ describe('UsersPage', () => {
     })
     await waitFor(() => expect(apiMocks.getManagedUsers).toHaveBeenCalledTimes(2))
   })
+
+  it('paginates registered accounts in groups of 15', async () => {
+    const user = userEvent.setup()
+    apiMocks.getManagedUsers.mockResolvedValue(
+      Array.from({ length: 16 }, (_, index) => ({
+        id: index + 10,
+        email: `user${index + 1}@example.com`,
+        firstName: `User ${index + 1}`,
+        lastName: 'Test',
+        role: 'consulta',
+        asignaturas: [],
+        isSuperuser: false,
+      })),
+    )
+
+    render(
+      <MemoryRouter>
+        <UsersPage
+          user={administrator}
+          assignments={[assignment]}
+          onLogout={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('user15@example.com')).toBeInTheDocument()
+    expect(screen.queryByText('user16@example.com')).not.toBeInTheDocument()
+    expect(screen.getByText('Página 1 de 2')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+
+    expect(screen.getByText('user16@example.com')).toBeInTheDocument()
+    expect(screen.queryByText('user1@example.com')).not.toBeInTheDocument()
+  })
 })

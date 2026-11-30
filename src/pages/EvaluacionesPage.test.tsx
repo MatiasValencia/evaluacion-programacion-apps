@@ -125,4 +125,46 @@ describe('EvaluacionesPage: registro de notas', () => {
     )
     expect(onGradesSave).not.toHaveBeenCalled()
   })
+
+  it('orders students by first surname and paginates grade entry after 15 students', async () => {
+    const user = userEvent.setup()
+    const students = Array.from({ length: 16 }, (_, index) => {
+      const number = String(16 - index).padStart(2, '0')
+      return {
+        ...student,
+        id: Number(number),
+        nombres: `Alumno ${number}`,
+        primerApellido: `Apellido ${number}`,
+      }
+    })
+    render(
+      <MemoryRouter initialEntries={['/menu/evaluaciones']}>
+        <EvaluacionesPage
+          students={students}
+          assignments={[{ ...assignment, studentIds: students.map(({ id }) => id) }]}
+          grades={[]}
+          canEdit
+          onGradesSave={onGradesSave}
+          onLogout={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Registrar notas' }))
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Asignatura' }),
+      assignment.id,
+    )
+
+    const rows = screen.getAllByRole('row')
+    expect(rows).toHaveLength(16)
+    expect(rows[1]).toHaveTextContent('Alumno 01 Apellido 01 López')
+    expect(rows[15]).toHaveTextContent('Alumno 15 Apellido 15 López')
+    expect(screen.getByText('Página 1 de 2')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+    expect(screen.getByRole('row', { name: /Alumno 16 Apellido 16 López/ })).toBeInTheDocument()
+  })
 })

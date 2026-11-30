@@ -2,6 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
 import { matchesSearch } from '../utils/search'
+import Pagination from '../components/Pagination'
+import { compareStudentSurnames, sortAssignmentsByName } from '../utils/list-order'
+import { PAGE_SIZE, usePagination } from '../utils/pagination'
 import type { Student } from './AlumnosPage'
 import type { Assignment } from './AsignaturasPage'
 
@@ -68,6 +71,42 @@ const isValidDate = (value: string) => {
 
 const studentFullName = (student: Student) =>
   `${student.nombres} ${student.primerApellido} ${student.segundoApellido}`.trim()
+
+type AttendanceStudent = AttendanceRecord['students'][number]
+
+const AttendanceStudentList = ({
+  attendanceStudents,
+  studentsById,
+}: {
+  attendanceStudents: AttendanceStudent[]
+  studentsById: Map<number, Student>
+}) => {
+  const sortedStudents = [...attendanceStudents].sort((left, right) => {
+    const leftStudent = studentsById.get(left.studentId)
+    const rightStudent = studentsById.get(right.studentId)
+    if (leftStudent && rightStudent) {
+      return compareStudentSurnames(leftStudent, rightStudent)
+    }
+    return left.studentName.localeCompare(right.studentName, 'es-CL', { sensitivity: 'base' })
+  })
+  const pagination = usePagination(sortedStudents)
+
+  return (
+    <>
+      <ul>
+        {pagination.pageItems.map((student) => (
+          <li key={student.studentId}>{student.studentName}</li>
+        ))}
+      </ul>
+      <Pagination
+        itemCount={sortedStudents.length}
+        page={pagination.page}
+        pageCount={pagination.pageCount}
+        onPageChange={pagination.setPage}
+      />
+    </>
+  )
+}
 
 const emptyTime = (): TimeParts => ({ hour: '', minute: '', period: 'AM' })
 
@@ -172,6 +211,7 @@ const AsistenciaPage = ({
   const [assignmentSearch, setAssignmentSearch] = useState('')
   const [studentSearch, setStudentSearch] = useState('')
   const [filterDate, setFilterDate] = useState('')
+  const [recordPages, setRecordPages] = useState<Record<string, number>>({})
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false)
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const today = new Date()
@@ -185,7 +225,7 @@ const AsistenciaPage = ({
     students: [],
   })
 
-  const filteredAttendance = assignments
+  const filteredAttendance = sortAssignmentsByName(assignments)
     .map((assignment) => ({
       assignment,
       records: records.filter(
@@ -204,6 +244,17 @@ const AsistenciaPage = ({
         ((filterDate === '' && studentSearch.trim() === '') ||
           assignmentRecords.length > 0),
     )
+  const attendancePagination = usePagination(filteredAttendance)
+  const studentsById = new Map(students.map((student) => [student.id, student]))
+  const sortedFormStudents = [...form.students].sort((left, right) => {
+    const leftStudent = studentsById.get(left.studentId)
+    const rightStudent = studentsById.get(right.studentId)
+    if (leftStudent && rightStudent) {
+        return compareStudentSurnames(leftStudent, rightStudent)
+    }
+    return left.studentName.localeCompare(right.studentName, 'es-CL', { sensitivity: 'base' })
+  })
+  const formStudentPagination = usePagination(sortedFormStudents)
 
   const calendarDays = new Date(
     calendarMonth.getFullYear(),
@@ -219,6 +270,8 @@ const AsistenciaPage = ({
 
   const openNewForm = () => {
     if (!canEdit) return
+    formStudentPagination.setPage(1)
+    setRecordPages({})
     setForm({
       assignmentId: '',
       date: formatToday(),
@@ -233,6 +286,8 @@ const AsistenciaPage = ({
 
   const openEditForm = (record: AttendanceRecord) => {
     if (!canEdit) return
+    formStudentPagination.setPage(1)
+    setRecordPages({})
     const { id, ...recordForm } = record
     setForm({
       ...recordForm,
@@ -253,6 +308,7 @@ const AsistenciaPage = ({
   }
 
   const selectAssignment = (assignmentId: string) => {
+    formStudentPagination.setPage(1)
     const assignment = assignments.find((item) => item.id === assignmentId)
     const assignedStudents = assignment
       ? students
@@ -374,7 +430,7 @@ const AsistenciaPage = ({
                   onChange={(event) => selectAssignment(event.target.value)}
                 >
                   <option value="">Selecciona una asignatura</option>
-                  {assignments.map((assignment) => (
+                  {sortAssignmentsByName(assignments).map((assignment) => (
                     <option key={assignment.id} value={assignment.id}>
                       {assignment.nombre}
                     </option>
@@ -433,7 +489,7 @@ const AsistenciaPage = ({
                     </p>
                   ) : (
                     <ul className="attendance-student-list">
-                      {form.students.map((student) => (
+                      {formStudentPagination.pageItems.map((student) => (
                         <li key={student.studentId}>
                           <span className="student-name">{student.studentName}</span>
                           <div className="attendance-options">
@@ -460,6 +516,12 @@ const AsistenciaPage = ({
                       ))}
                     </ul>
                   )}
+                  <Pagination
+                    itemCount={sortedFormStudents.length}
+                    page={formStudentPagination.page}
+                    pageCount={formStudentPagination.pageCount}
+                    onPageChange={formStudentPagination.setPage}
+                  />
                 </fieldset>
               )}
 
@@ -509,7 +571,11 @@ const AsistenciaPage = ({
                   type="search"
                   placeholder="Nombre de la asignatura"
                   value={assignmentSearch}
-                  onChange={(event) => setAssignmentSearch(event.target.value)}
+                  onChange={(event) => {
+                    setAssignmentSearch(event.target.value)
+                    attendancePagination.setPage(1)
+                    setRecordPages({})
+                  }}
                 />
               </label>
               <label className="search-filter">
@@ -518,7 +584,11 @@ const AsistenciaPage = ({
                   type="search"
                   placeholder="Nombre o apellido"
                   value={studentSearch}
-                  onChange={(event) => setStudentSearch(event.target.value)}
+                  onChange={(event) => {
+                    setStudentSearch(event.target.value)
+                    attendancePagination.setPage(1)
+                    setRecordPages({})
+                  }}
                 />
               </label>
               <div className="date-filter">
@@ -607,6 +677,8 @@ const AsistenciaPage = ({
                             key={dateValue}
                             onClick={() => {
                               setFilterDate(dateValue)
+                              attendancePagination.setPage(1)
+                              setRecordPages({})
                               setIsDatePickerOpen(false)
                             }}
                           >
@@ -620,6 +692,8 @@ const AsistenciaPage = ({
                       type="button"
                       onClick={() => {
                         setFilterDate('')
+                        attendancePagination.setPage(1)
+                        setRecordPages({})
                         setIsDatePickerOpen(false)
                       }}
                     >
@@ -646,8 +720,20 @@ const AsistenciaPage = ({
               </div>
             ) : (
             <ul className="students-list attendance-assignment-list">
-              {filteredAttendance.map(({ assignment, records: assignmentRecords }) => {
+              {attendancePagination.pageItems.map(({ assignment, records: assignmentRecords }) => {
                 const isAssignmentExpanded = expandedAssignmentId === assignment.id
+                const recordPageCount = Math.max(
+                  1,
+                  Math.ceil(assignmentRecords.length / PAGE_SIZE),
+                )
+                const recordPage = Math.min(
+                  recordPages[assignment.id] ?? 1,
+                  recordPageCount,
+                )
+                const visibleRecords = assignmentRecords.slice(
+                  (recordPage - 1) * PAGE_SIZE,
+                  recordPage * PAGE_SIZE,
+                )
 
                 return (
                   <li className="attendance-assignment-row" key={assignment.id}>
@@ -675,8 +761,9 @@ const AsistenciaPage = ({
                         {assignmentRecords.length === 0 ? (
                           <p className="attendance-assignment-empty">No hay registros</p>
                         ) : (
-                          <ul className="attendance-record-list">
-                            {assignmentRecords.map((record) => {
+                          <>
+                            <ul className="attendance-record-list">
+                              {visibleRecords.map((record) => {
                               const isExpanded = expandedId === record.id
                               const presentStudents = record.students.filter(
                                 (student) =>
@@ -777,13 +864,11 @@ const AsistenciaPage = ({
                                         {presentStudents.length === 0 ? (
                                           <p>No hay alumnos presentes.</p>
                                         ) : (
-                                          <ul>
-                                            {presentStudents.map((student) => (
-                                              <li key={student.studentId}>
-                                                {student.studentName}
-                                              </li>
-                                            ))}
-                                          </ul>
+                                          <AttendanceStudentList
+                                            key={`present-${record.id}-${studentSearch}`}
+                                            attendanceStudents={presentStudents}
+                                            studentsById={studentsById}
+                                          />
                                         )}
                                       </div>
                                       <div>
@@ -791,21 +876,31 @@ const AsistenciaPage = ({
                                         {absentStudents.length === 0 ? (
                                           <p>No hay alumnos ausentes.</p>
                                         ) : (
-                                          <ul>
-                                            {absentStudents.map((student) => (
-                                              <li key={student.studentId}>
-                                                {student.studentName}
-                                              </li>
-                                            ))}
-                                          </ul>
+                                          <AttendanceStudentList
+                                            key={`absent-${record.id}-${studentSearch}`}
+                                            attendanceStudents={absentStudents}
+                                            studentsById={studentsById}
+                                          />
                                         )}
                                       </div>
                                     </div>
                                   )}
                                 </li>
                               )
-                            })}
-                          </ul>
+                              })}
+                            </ul>
+                            <Pagination
+                              itemCount={assignmentRecords.length}
+                              page={recordPage}
+                              pageCount={recordPageCount}
+                              onPageChange={(page) =>
+                                setRecordPages((currentPages) => ({
+                                  ...currentPages,
+                                  [assignment.id]: page,
+                                }))
+                              }
+                            />
+                          </>
                         )}
                       </div>
                     )}
@@ -814,6 +909,12 @@ const AsistenciaPage = ({
               })}
             </ul>
             )}
+            <Pagination
+              itemCount={filteredAttendance.length}
+              page={attendancePagination.page}
+              pageCount={attendancePagination.pageCount}
+              onPageChange={attendancePagination.setPage}
+            />
           </section>
         )}
       </main>

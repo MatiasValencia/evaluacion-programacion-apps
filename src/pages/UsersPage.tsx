@@ -11,6 +11,9 @@ import {
 } from '../api'
 import type { Assignment } from './AsignaturasPage'
 import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
+import Pagination from '../components/Pagination'
+import { sortAssignmentsByName } from '../utils/list-order'
+import { usePagination } from '../utils/pagination'
 
 type UsersPageProps = {
   user: AppUser
@@ -41,6 +44,7 @@ const UsersPage = ({ user, assignments, onLogout }: UsersPageProps) => {
   const [errorMessage, setErrorMessage] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const usersPagination = usePagination(users)
 
   const refreshUsers = async () => {
     setUsers(await getManagedUsers())
@@ -240,7 +244,7 @@ const UsersPage = ({ user, assignments, onLogout }: UsersPageProps) => {
                   disabled={isSaving}
                   required
                 >
-                  {assignments.map((assignment) => (
+                  {sortAssignmentsByName(assignments).map((assignment) => (
                     <option key={assignment.id} value={assignment.id}>
                       {assignment.nombre}
                     </option>
@@ -298,7 +302,7 @@ const UsersPage = ({ user, assignments, onLogout }: UsersPageProps) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map((managedUser) => {
+                  {usersPagination.pageItems.map((managedUser) => {
                     const roleLabel =
                       roleOptions.find(({ value }) => value === managedUser.role)?.label ??
                       managedUser.role
@@ -350,6 +354,14 @@ const UsersPage = ({ user, assignments, onLogout }: UsersPageProps) => {
                 </tbody>
               </table>
             </div>
+          )}
+          {!isLoading && (
+            <Pagination
+              itemCount={users.length}
+              page={usersPagination.page}
+              pageCount={usersPagination.pageCount}
+              onPageChange={usersPagination.setPage}
+            />
           )}
         </section>
       </main>

@@ -2,6 +2,9 @@ import { useState, type KeyboardEvent } from 'react'
 import { NavLink } from 'react-router-dom'
 import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
 import { matchesSearch } from '../utils/search'
+import Pagination from '../components/Pagination'
+import { sortAssignmentsByName, sortStudentsBySurname } from '../utils/list-order'
+import { PAGE_SIZE, usePagination } from '../utils/pagination'
 import type { Student } from './AlumnosPage'
 import type { Assignment } from './AsignaturasPage'
 
@@ -88,10 +91,12 @@ const EvaluacionesPage = ({
   const [assignmentSearch, setAssignmentSearch] = useState('')
   const [studentSearch, setStudentSearch] = useState('')
 
-  const assignedStudents = students.filter((student) =>
-    assignments
-      .find((assignment) => assignment.id === selectedAssignmentId)
-      ?.studentIds.includes(student.id),
+  const assignedStudents = sortStudentsBySurname(
+    students.filter((student) =>
+      assignments
+        .find((assignment) => assignment.id === selectedAssignmentId)
+        ?.studentIds.includes(student.id),
+    ),
   )
   const selectedAssignment = assignments.find(
     (assignment) => assignment.id === selectedAssignmentId,
@@ -105,16 +110,21 @@ const EvaluacionesPage = ({
       ? []
       : getAssignmentWeights(selectedAssignment, selectedGradeCount)
 
-  const filteredAssignments = assignments.filter(
-    (assignment) =>
-      matchesSearch(assignment.nombre, assignmentSearch) &&
-      grades.some((grade) => {
-        if (grade.assignmentId !== assignment.id) return false
-        if (studentSearch.trim() === '') return true
-        const student = students.find((item) => item.id === grade.studentId)
-        return student !== undefined && matchesSearch(studentFullName(student), studentSearch)
-      }),
+  const filteredAssignments = sortAssignmentsByName(
+    assignments.filter(
+      (assignment) =>
+        matchesSearch(assignment.nombre, assignmentSearch) &&
+        grades.some((grade) => {
+          if (grade.assignmentId !== assignment.id) return false
+          if (studentSearch.trim() === '') return true
+          const student = students.find((item) => item.id === grade.studentId)
+          return student !== undefined && matchesSearch(studentFullName(student), studentSearch)
+        }),
+    ),
   )
+  const assignmentPagination = usePagination(filteredAssignments)
+  const registrationStudentPagination = usePagination(assignedStudents)
+  const [evaluationStudentPages, setEvaluationStudentPages] = useState<Record<string, number>>({})
 
   const openRegistration = () => {
     if (!canEdit) return
@@ -270,7 +280,7 @@ const EvaluacionesPage = ({
                 }}
               >
                 <option value="">Selecciona una asignatura</option>
-                {assignments.map((assignment) => (
+                {sortAssignmentsByName(assignments).map((assignment) => (
                   <option key={assignment.id} value={assignment.id}>
                     {assignment.nombre}
                   </option>
@@ -316,7 +326,7 @@ const EvaluacionesPage = ({
                     </tr>
                   </thead>
                   <tbody>
-                    {assignedStudents.map((student) => {
+                    {registrationStudentPagination.pageItems.map((student) => {
                       const studentGrades = draftGrades.filter(
                         (grade) =>
                           grade.assignmentId === selectedAssignmentId &&
@@ -406,6 +416,12 @@ const EvaluacionesPage = ({
                     })}
                   </tbody>
                 </table>
+                <Pagination
+                  itemCount={assignedStudents.length}
+                  page={registrationStudentPagination.page}
+                  pageCount={registrationStudentPagination.pageCount}
+                  onPageChange={registrationStudentPagination.setPage}
+                />
               </div>
             )}
 
@@ -447,7 +463,11 @@ const EvaluacionesPage = ({
                     type="search"
                     placeholder="Nombre de la asignatura"
                     value={assignmentSearch}
-                    onChange={(event) => setAssignmentSearch(event.target.value)}
+                    onChange={(event) => {
+                      setAssignmentSearch(event.target.value)
+                      assignmentPagination.setPage(1)
+                      setEvaluationStudentPages({})
+                    }}
                   />
                 </label>
                 <label className="search-filter">
@@ -456,7 +476,11 @@ const EvaluacionesPage = ({
                     type="search"
                     placeholder="Nombre o apellido"
                     value={studentSearch}
-                    onChange={(event) => setStudentSearch(event.target.value)}
+                    onChange={(event) => {
+                      setStudentSearch(event.target.value)
+                      assignmentPagination.setPage(1)
+                      setEvaluationStudentPages({})
+                    }}
                   />
                 </label>
               </div>
@@ -478,19 +502,33 @@ const EvaluacionesPage = ({
               </div>
             ) : (
               <ul className="students-list">
-                {filteredAssignments.map((assignment) => {
+                {assignmentPagination.pageItems.map((assignment) => {
                     const isExpanded = expandedAssignmentId === assignment.id
-                    const assignmentStudents = students.filter((student) => {
-                      if (!assignment.studentIds.includes(student.id)) return false
-                      if (studentSearch.trim() === '') return true
-                      return (
-                        grades.some(
-                          (grade) =>
-                            grade.assignmentId === assignment.id &&
-                            grade.studentId === student.id,
-                        ) && matchesSearch(studentFullName(student), studentSearch)
-                      )
-                    })
+                    const assignmentStudents = sortStudentsBySurname(
+                      students.filter((student) => {
+                        if (!assignment.studentIds.includes(student.id)) return false
+                        if (studentSearch.trim() === '') return true
+                        return (
+                          grades.some(
+                            (grade) =>
+                              grade.assignmentId === assignment.id &&
+                              grade.studentId === student.id,
+                          ) && matchesSearch(studentFullName(student), studentSearch)
+                        )
+                      }),
+                    )
+                    const studentPageCount = Math.max(
+                      1,
+                      Math.ceil(assignmentStudents.length / PAGE_SIZE),
+                    )
+                    const studentPage = Math.min(
+                      evaluationStudentPages[assignment.id] ?? 1,
+                      studentPageCount,
+                    )
+                    const visibleAssignmentStudents = assignmentStudents.slice(
+                      (studentPage - 1) * PAGE_SIZE,
+                      studentPage * PAGE_SIZE,
+                    )
 
                     return (
                       <li className="assignment-row" key={assignment.id}>
@@ -537,7 +575,7 @@ const EvaluacionesPage = ({
                                 </tr>
                               </thead>
                               <tbody>
-                                {assignmentStudents.map((student) => {
+                                {visibleAssignmentStudents.map((student) => {
                                   const studentGrades = grades.filter(
                                     (grade) =>
                                       grade.assignmentId === assignment.id &&
@@ -606,6 +644,17 @@ const EvaluacionesPage = ({
                                 })}
                               </tbody>
                             </table>
+                            <Pagination
+                              itemCount={assignmentStudents.length}
+                              page={studentPage}
+                              pageCount={studentPageCount}
+                              onPageChange={(page) =>
+                                setEvaluationStudentPages((currentPages) => ({
+                                  ...currentPages,
+                                  [assignment.id]: page,
+                                }))
+                              }
+                            />
                           </div>
                         )}
                       </li>
@@ -613,6 +662,12 @@ const EvaluacionesPage = ({
                   })}
               </ul>
             )}
+            <Pagination
+              itemCount={filteredAssignments.length}
+              page={assignmentPagination.page}
+              pageCount={assignmentPagination.pageCount}
+              onPageChange={assignmentPagination.setPage}
+            />
           </section>
         )}
       </main>
