@@ -261,6 +261,7 @@
 
 .dashboard-shell :is(
   .login-form input,
+  .user-settings-form select,
   .student-form input,
   .pedagogical-skill-form input,
   .pedagogical-skill-form select,
@@ -281,6 +282,7 @@
 
 .dashboard-shell :is(
   .login-form input,
+  .user-settings-form select,
   .student-form input,
   .pedagogical-skill-form input,
   .pedagogical-skill-form select,
@@ -300,6 +302,7 @@
 
 .dashboard-shell :is(
   .attendance-field option,
+  .user-settings-form option,
   .pedagogical-skill-form option,
   .pedagogical-skills-filter option,
   .grade-options

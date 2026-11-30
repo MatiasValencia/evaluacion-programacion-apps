@@ -362,7 +362,7 @@
   padding: 28px;
   border: 1px solid rgba(148, 163, 184, 0.18);
   border-radius: 20px;
-  background: rgba(15, 23, 42, 0.7);
+  background: #e6e6e6;
 }
 
 .user-settings-panel h2 {
@@ -371,6 +371,15 @@
 
 .user-settings-form {
   margin-top: 24px;
+}
+
+.user-settings-form select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.9rem 1rem;
+  border: 1px solid #aab6c2;
+  border-radius: 12px;
+  font: inherit;
 }
 
 .user-settings-help {
@@ -396,7 +405,7 @@
   padding: 28px;
   border: 1px solid rgba(148, 163, 184, 0.18);
   border-radius: 20px;
-  background: rgba(15, 23, 42, 0.7);
+  background: #e6e6e6;
 }
 
 .users-list-panel h2 {
