@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EvaluacionesPage, { type EvaluationGrade } from './EvaluacionesPage'
 
+// Alumno base inscrito en la asignatura utilizada para todos los casos de nota.
 const student = {
   id: 1,
   nombres: 'Ana',
@@ -14,6 +15,7 @@ const student = {
   telefono: '123456789',
 }
 
+// Una nota pesa el 100% del promedio para aislar las reglas de validación.
 const assignment = {
   id: 'assignment-1',
   nombre: 'Matemáticas',
@@ -22,10 +24,12 @@ const assignment = {
   gradeWeights: [100],
 }
 
+// Mock compartido para verificar las notas nuevas sin llamar al backend.
 const onGradesSave = vi.fn<
   (previousGrades: EvaluationGrade[], nextGrades: EvaluationGrade[]) => Promise<void>
 >(() => Promise.resolve())
 
+// Monta la página editable y devuelve el usuario para interactuar con ella.
 const renderPage = () => {
   const user = userEvent.setup()
 
@@ -45,6 +49,7 @@ const renderPage = () => {
   return user
 }
 
+// Abre el registro, elige la asignatura y activa la celda de la nota.
 const beginGradeEntry = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole('button', { name: 'Registrar notas' }))
   await user.selectOptions(screen.getByRole('combobox', { name: 'Asignatura' }), assignment.id)
@@ -55,12 +60,13 @@ const beginGradeEntry = async (user: ReturnType<typeof userEvent.setup>) => {
 }
 
 describe('EvaluacionesPage: registro de notas', () => {
-  afterEach(cleanup)
+  afterEach(cleanup) // Desmonta la página entre casos.
 
   beforeEach(() => {
-    onGradesSave.mockClear()
+    onGradesSave.mockClear() // Evita contar llamadas de un caso anterior.
   })
 
+  // La coma decimal es la representación local esperada por la interfaz.
   it('CP-01: guarda y muestra una nota ingresada con coma decimal', async () => {
     const user = renderPage()
     const input = await beginGradeEntry(user)
@@ -75,6 +81,7 @@ describe('EvaluacionesPage: registro de notas', () => {
     expect(onGradesSave.mock.calls[0][1][0].value).toBe(5.5)
   })
 
+  // El punto decimal también se acepta y se normaliza al mostrarlo.
   it('CP-02: convierte el punto decimal en coma al mostrar la nota', async () => {
     const user = renderPage()
     const input = await beginGradeEntry(user)
@@ -89,6 +96,7 @@ describe('EvaluacionesPage: registro de notas', () => {
     expect(onGradesSave.mock.calls[0][1][0].value).toBe(4.8)
   })
 
+  // Los extremos 1,0 y 7,0 forman el rango inclusivo permitido.
   it.each(['1,0', '7,0'])('CP-03/04: acepta la nota válida %s', async (grade) => {
     const user = renderPage()
     const input = await beginGradeEntry(user)
@@ -100,6 +108,7 @@ describe('EvaluacionesPage: registro de notas', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  // Valores por debajo o por encima del rango deben producir una alerta.
   it.each(['7,1', '0,9'])('CP-05: rechaza la nota fuera de rango %s', async (grade) => {
     const user = renderPage()
     const input = await beginGradeEntry(user)
@@ -113,6 +122,7 @@ describe('EvaluacionesPage: registro de notas', () => {
     expect(onGradesSave).not.toHaveBeenCalled()
   })
 
+  // El formulario de cambios solo permite persistir notas confirmadas con Enter.
   it('CP-06: impide guardar mientras la celda de nota sigue en edición', async () => {
     const user = renderPage()
     const input = await beginGradeEntry(user)
@@ -126,6 +136,26 @@ describe('EvaluacionesPage: registro de notas', () => {
     expect(onGradesSave).not.toHaveBeenCalled()
   })
 
+  // Una celda vacía no representa una nota válida y no puede incorporarse al borrador.
+  it('rechaza una nota vacía o con formato no numérico', async () => {
+    const user = renderPage()
+    const input = await beginGradeEntry(user)
+
+    await user.keyboard('{Enter}') // Intenta confirmar una entrada vacía.
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Ingresa una nota decimal entre 1,0 y 7,0.',
+    )
+    expect(onGradesSave).not.toHaveBeenCalled()
+
+    await user.type(input, 'abc') // Una cadena no numérica debe seguir siendo rechazada.
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Ingresa una nota decimal entre 1,0 y 7,0.',
+    )
+    expect(onGradesSave).not.toHaveBeenCalled()
+  })
+
+  // Con 16 alumnos, el formulario muestra 15 filas y permite avanzar al remanente.
   it('orders students by first surname and paginates grade entry after 15 students', async () => {
     const user = userEvent.setup()
     const students = Array.from({ length: 16 }, (_, index) => {
