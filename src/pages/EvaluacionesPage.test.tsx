@@ -96,8 +96,23 @@ describe('EvaluacionesPage: registro de notas', () => {
     expect(onGradesSave.mock.calls[0][1][0].value).toBe(4.8)
   })
 
+  // Las notas enteras válidas se muestran con una cifra decimal.
+  it.each(['4', '5', '7'])('CP-03: convierte la nota entera %s en decimal', async (grade) => {
+    const user = renderPage()
+    const input = await beginGradeEntry(user)
+
+    await user.type(input, grade)
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByRole('button', { name: `${grade},0` })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Guardar notas' }))
+
+    await waitFor(() => expect(onGradesSave).toHaveBeenCalledOnce())
+    expect(onGradesSave.mock.calls[0][1][0].value).toBe(Number(grade))
+  })
+
   // Los extremos 1,0 y 7,0 forman el rango inclusivo permitido.
-  it.each(['1,0', '7,0'])('CP-03/04: acepta la nota válida %s', async (grade) => {
+  it.each(['1,0', '7,0'])('CP-04/05: acepta la nota válida %s', async (grade) => {
     const user = renderPage()
     const input = await beginGradeEntry(user)
 
@@ -109,7 +124,7 @@ describe('EvaluacionesPage: registro de notas', () => {
   })
 
   // Valores por debajo o por encima del rango deben producir una alerta.
-  it.each(['7,1', '0,9'])('CP-05: rechaza la nota fuera de rango %s', async (grade) => {
+  it.each(['7,1', '0,9'])('CP-06: rechaza la nota fuera de rango %s', async (grade) => {
     const user = renderPage()
     const input = await beginGradeEntry(user)
 
@@ -123,7 +138,7 @@ describe('EvaluacionesPage: registro de notas', () => {
   })
 
   // El formulario de cambios solo permite persistir notas confirmadas con Enter.
-  it('CP-06: impide guardar mientras la celda de nota sigue en edición', async () => {
+  it('CP-07: impide guardar mientras la celda de nota sigue en edición', async () => {
     const user = renderPage()
     const input = await beginGradeEntry(user)
 

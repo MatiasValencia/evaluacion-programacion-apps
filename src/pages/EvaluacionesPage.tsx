@@ -42,7 +42,8 @@ const formatGrade = (value: number) => value.toFixed(1).replace('.', ',')
 const formatWeight = (value: number) =>
   `${value.toLocaleString('es-CL', { maximumFractionDigits: 2 })}%`
 
-const isValidGrade = (value: string) => /^(?:[1-6][,.]\d|7[,.]0)$/.test(value.trim())
+const isValidGrade = (value: string) =>
+  /^(?:[1-6](?:[,.]\d)?|7(?:[,.]0)?)$/.test(value.trim())
 
 const getGradeNumber = (grade: EvaluationGrade, studentGrades: EvaluationGrade[]) =>
   grade.gradeNumber ?? studentGrades.indexOf(grade) + 1
