@@ -37,6 +37,10 @@ describe('AsignaturasPage', () => {
     )
 
     expect(screen.getByRole('button', { name: 'Asignatura 01' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Ver portal' })[0]).toHaveAttribute(
+      'href',
+      '/menu/asignaturas/01',
+    )
     expect(screen.queryByRole('button', { name: 'Asignatura 16' })).not.toBeInTheDocument()
     expect(screen.getByText('Página 1 de 2')).toBeInTheDocument()
 

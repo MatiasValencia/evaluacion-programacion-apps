@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
 import { matchesSearch } from '../utils/search'
 import type { Student } from './AlumnosPage'
@@ -11,6 +12,7 @@ export type Assignment = {
   id: string
   nombre: string
   studentIds: number[]
+  professors?: { id: number; name: string }[]
   gradeCount?: number
   gradeWeights?: number[]
 }
@@ -534,8 +536,14 @@ const AsignaturasPage = ({
                           </span>
                           <span>{assignment.nombre}</span>
                         </button>
-                        {(canEdit || canEditRoster) && <div className="student-actions">
-                          {canEdit && confirmingDeleteId === assignment.id ? (
+                        <div className="student-actions">
+                          <Link
+                            className="student-action-button assignment-portal-link"
+                            to={`/menu/asignaturas/${assignment.id}`}
+                          >
+                            Ver portal
+                          </Link>
+                          {(canEdit || canEditRoster) && (canEdit && confirmingDeleteId === assignment.id ? (
                             <div
                               className="student-delete-confirmation"
                               role="group"
@@ -574,8 +582,8 @@ const AsignaturasPage = ({
                                 </button>
                               )}
                             </>
-                          )}
-                        </div>}
+                          ))}
+                        </div>
                       </div>
                       {isExpanded && (
                         <div className="assignment-students" aria-label={`Alumnos de ${assignment.nombre}`}>

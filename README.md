@@ -1,6 +1,6 @@
 # PRUFODIS - Gestión de Alumnos
 
-Frontend React/Vite para administrar alumnos, asignaturas, asistencia, evaluaciones y competencias. La autenticación y los datos usan la API REST de Django desplegada en Render; Firebase ya no forma parte de este proyecto.
+Frontend React/Vite para administrar alumnos, asignaturas, sus portales y recursos, asistencia, evaluaciones y competencias. La autenticación y los datos usan la API REST de Django desplegada en Render; Firebase ya no forma parte de este proyecto.
 
 ## Desarrollo local
 
