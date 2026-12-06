@@ -24,6 +24,34 @@ Vite reenvía `/api/*` al servicio de Render configurado en `API_PROXY_TARGET`; 
 
 El proxy hace que las peticiones del navegador sean del mismo origen que el frontend; no requiere publicar secretos en Vite ni habilitar CORS para este flujo. Los archivos `.env` y `.env.local` están ignorados por Git. No incluyas contraseñas ni secretos del servidor en variables `VITE_*`.
 
+## Pruebas de carga de la API
+
+El escenario actual de `load-tests/session-crud.js` es una prueba básica de disponibilidad y latencia: cada usuario virtual envía `GET /` directamente al backend de Render y comprueba que la respuesta sea HTTP 200. No inicia sesión, no usa CSRF, no crea ni modifica datos y no pasa por el proxy de Vercel; por lo tanto, no mide las operaciones CRUD ni el recorrido completo desde Vercel.
+
+Instala [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) y ejecuta desde la raíz del frontend:
+
+```sh
+k6 run load-tests/session-crud.js
+```
+
+La URL está escrita directamente en el script, en la variable `url`:
+
+```js
+const url = 'https://prufodis-ucen-apirest.onrender.com';
+```
+
+Para evitar cargar producción, cambia esa dirección por la URL de staging o de un backend local antes de ejecutar. Si se cambia el backend, actualiza esa misma línea. El script no lee variables como `BASE_URL`, `ORIGIN` o credenciales.
+
+La prueba dura 2 minutos y 30 segundos y usa estas etapas: sube de 0 a 20 usuarios virtuales en 30 segundos; luego aumenta gradualmente hasta 50 durante 1 minuto; sube hasta 100 en 30 segundos; y finalmente baja a 0 durante 30 segundos. No mantiene 50 ni 100 usuarios durante toda la etapa de subida. Cada usuario espera aleatoriamente entre 1 y 3 segundos entre peticiones.
+
+Los umbrales configurados son `p(95)<1000` para `http_req_duration` (el percentil 95 debe ser inferior a un segundo) y una tasa de `http_req_failed` menor al 5 %. El resumen de k6 muestra las métricas y si se cumplieron los umbrales. Para guardar los resultados en CSV:
+
+```sh
+k6 run --out csv=load-test-results.csv load-tests/session-crud.js
+```
+
+**Antes de ejecutar:** la URL indicada apunta al servicio de Render y el escenario puede alcanzar hasta 100 usuarios virtuales. Úsalo solo en un entorno propio/autorizado, preferiblemente staging, y confirma que el backend soporte esa carga. Además, el backend tiene autenticación requerida por defecto para la API; el script no envía credenciales, así que el endpoint `/` podría responder 401/403 en lugar de 200 y hacer fallar la comprobación. En ese caso, el resultado no representa una prueba válida de latencia de las rutas autenticadas: configura un endpoint público de salud o adapta el escenario para autenticarse antes de medir.
+
 ## Cuentas y permisos
 
 El backend usa sesiones Django y protección CSRF. La primera cuenta creada cuando la base de datos está vacía recibe el rol `administrador`; los registros públicos posteriores reciben el rol `consulta` (solo lectura). Los administradores pueden crear, editar, asignar roles y eliminar cuentas desde la sección **Usuarios** del frontend; esos cambios se guardan en los mismos modelos de Django que usa Django Administration. Los roles del backend son:
