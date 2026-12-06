@@ -34,7 +34,7 @@ export class ApiError extends Error {
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/+$/, '')
 
-const getApiUrl = (path: string) =>
+export const getApiUrl = (path: string) =>
   `${apiBaseUrl}${path.startsWith('/') ? path : `/${path}`}`
 
 const readResponseBody = async (response: Response): Promise<unknown> => {

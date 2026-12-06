@@ -21,6 +21,7 @@ import HabilidadesPedagogicasPage from './pages/HabilidadesPedagogicasPage'
 import AccessDeniedPage from './pages/AccessDeniedPage'
 import UserSettingsPage from './pages/UserSettingsPage'
 import UsersPage from './pages/UsersPage'
+import PortalAsignaturaPage from './pages/PortalAsignaturaPage'
 import {
   deleteAssignment,
   deleteAttendance,
@@ -356,6 +357,39 @@ function App() {
                 onAssignmentSave={handleAssignmentSave}
                 onAssignmentRosterSave={handleAssignmentRosterSave}
                 onAssignmentDelete={handleAssignmentDelete}
+                onLogout={handleLogout}
+              />
+            }
+          />
+          <Route
+            path="asignaturas/:assignmentId/recursos/nuevo"
+            element={
+              <PortalAsignaturaPage
+                assignments={assignments}
+                students={students}
+                currentUser={authenticatedUser}
+                onLogout={handleLogout}
+              />
+            }
+          />
+          <Route
+            path="asignaturas/:assignmentId/recursos/:resourceId/editar"
+            element={
+              <PortalAsignaturaPage
+                assignments={assignments}
+                students={students}
+                currentUser={authenticatedUser}
+                onLogout={handleLogout}
+              />
+            }
+          />
+          <Route
+            path="asignaturas/:assignmentId"
+            element={
+              <PortalAsignaturaPage
+                assignments={assignments}
+                students={students}
+                currentUser={authenticatedUser}
                 onLogout={handleLogout}
               />
             }

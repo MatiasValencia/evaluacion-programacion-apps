@@ -1,4 +1,4 @@
-import { apiRequest } from './api'
+import { apiRequest, getApiUrl } from './api'
 import type { Student } from './pages/AlumnosPage'
 import type { Assignment } from './pages/AsignaturasPage'
 import type { AttendanceRecord } from './pages/AsistenciaPage'
@@ -14,6 +14,15 @@ export type AppData = {
   pedagogicalSkills: PedagogicalSkill[]
 }
 
+export type AssignmentResource = {
+  id: string
+  assignmentId: string
+  name: string
+  downloadUrl: string
+  fileName: string
+  uploadedAt: string
+}
+
 type ApiStudent = Omit<Student, 'foto'> & {
   fotografia: string | null
 }
@@ -24,6 +33,15 @@ type ApiAssignment = {
   cantidadNotas: number
   porcentajeNotas: number[]
   estudiantes: number[]
+  profesores: { id: number; nombre: string }[]
+}
+
+type ApiAssignmentResource = {
+  id: number
+  asignatura: number
+  nombre: string
+  archivo: string
+  fechaSubida: string
 }
 
 type ApiAttendance = {
@@ -169,6 +187,10 @@ export const loadAppData = async (): Promise<AppData> => {
     id: String(assignment.id),
     nombre: assignment.nombre,
     studentIds: assignment.estudiantes,
+    professors: assignment.profesores.map((professor) => ({
+      id: professor.id,
+      name: professor.nombre,
+    })),
     gradeCount: assignment.cantidadNotas,
     gradeWeights: assignment.porcentajeNotas,
   }))
@@ -239,6 +261,51 @@ export const loadAppData = async (): Promise<AppData> => {
     pedagogicalSkills,
   }
 }
+
+const mapAssignmentResource = (
+  resource: ApiAssignmentResource,
+): AssignmentResource => {
+  const fileName = decodeURIComponent(resource.archivo.split('/').pop() ?? '')
+  return {
+    id: String(resource.id),
+    assignmentId: String(resource.asignatura),
+    name: resource.nombre.trim() || fileName,
+    downloadUrl: getApiUrl(`/documentos-asignatura/${resource.id}/descargar/`),
+    fileName,
+    uploadedAt: resource.fechaSubida,
+  }
+}
+
+export const loadAssignmentResources = async (assignmentId: string) => {
+  const resources = await apiList<ApiAssignmentResource>(
+    `/documentos-asignatura/?asignatura=${idNumber(assignmentId, 'asignatura')}`,
+  )
+  return resources.map(mapAssignmentResource)
+}
+
+export const saveAssignmentResource = async (
+  assignmentId: string,
+  resourceId: string | null,
+  name: string,
+  file?: File,
+) => {
+  const id = resourceId === null ? null : idNumber(resourceId, 'recurso')
+  const formData = new FormData()
+  formData.append('nombre', name)
+  if (id === null) formData.append('asignatura', String(idNumber(assignmentId, 'asignatura')))
+  if (file !== undefined) formData.append('archivo', file)
+
+  const resource = await apiRequest<ApiAssignmentResource>(
+    apiRecordUrl('/documentos-asignatura/', id),
+    { method: id === null ? 'POST' : 'PATCH', body: formData },
+  )
+  return mapAssignmentResource(resource)
+}
+
+export const deleteAssignmentResource = (resourceId: string) =>
+  apiRequest(`/documentos-asignatura/${idNumber(resourceId, 'recurso')}/`, {
+    method: 'DELETE',
+  })
 
 export const saveStudent = async (student: Student) => {
   const id = student.id > 0 ? student.id : null
