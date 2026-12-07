@@ -17,7 +17,6 @@ vi.mock('../api-store', async (importOriginal) => {
     deleteStudentDocument: vi.fn(),
     loadStudentDocuments: vi.fn().mockResolvedValue([]),
     saveStudentDocument: vi.fn(),
-    deleteStudentDocument: vi.fn(),
   }
 })
 
