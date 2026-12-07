@@ -23,6 +23,15 @@ export type AssignmentResource = {
   uploadedAt: string
 }
 
+export type StudentDocument = {
+  id: string
+  studentId: number
+  name: string
+  downloadUrl: string
+  fileName: string
+  uploadedAt: string
+}
+
 type ApiStudent = Omit<Student, 'foto'> & {
   fotografia: string | null
 }
@@ -39,6 +48,14 @@ type ApiAssignment = {
 type ApiAssignmentResource = {
   id: number
   asignatura: number
+  nombre: string
+  archivo: string
+  fechaSubida: string
+}
+
+type ApiStudentDocument = {
+  id: number
+  estudiante: number
   nombre: string
   archivo: string
   fechaSubida: string
@@ -304,6 +321,49 @@ export const saveAssignmentResource = async (
 
 export const deleteAssignmentResource = (resourceId: string) =>
   apiRequest(`/documentos-asignatura/${idNumber(resourceId, 'recurso')}/`, {
+    method: 'DELETE',
+  })
+
+const mapStudentDocument = (document: ApiStudentDocument): StudentDocument => {
+  const fileName = decodeURIComponent(document.archivo.split('/').pop() ?? '')
+  return {
+    id: String(document.id),
+    studentId: document.estudiante,
+    name: document.nombre.trim() || fileName,
+    downloadUrl: getApiUrl(`/documentos-estudiante/${document.id}/descargar/`),
+    fileName,
+    uploadedAt: document.fechaSubida,
+  }
+}
+
+export const loadStudentDocuments = async (studentId: number) => {
+  const documents = await apiList<ApiStudentDocument>(
+    `/documentos-estudiante/?estudiante=${idNumber(studentId, 'alumno')}`,
+  )
+  return documents.map(mapStudentDocument)
+}
+
+export const saveStudentDocument = async (
+  studentId: number,
+  documentId: string | null,
+  name: string,
+  file?: File,
+) => {
+  const id = documentId === null ? null : idNumber(documentId, 'expediente')
+  const formData = new FormData()
+  formData.append('nombre', name)
+  if (id === null) formData.append('estudiante', String(idNumber(studentId, 'alumno')))
+  if (file !== undefined) formData.append('archivo', file)
+
+  const document = await apiRequest<ApiStudentDocument>(
+    apiRecordUrl('/documentos-estudiante/', id),
+    { method: id === null ? 'POST' : 'PATCH', body: formData },
+  )
+  return mapStudentDocument(document)
+}
+
+export const deleteStudentDocument = (documentId: string) =>
+  apiRequest(`/documentos-estudiante/${idNumber(documentId, 'expediente')}/`, {
     method: 'DELETE',
   })
 
