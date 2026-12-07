@@ -1,8 +1,25 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  deleteStudentDocument,
+  loadStudentDocuments,
+  saveStudentDocument,
+  type StudentDocument,
+} from '../api-store'
 import AlumnosPage, { type Student } from './AlumnosPage'
+
+vi.mock('../api-store', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api-store')>()
+  return {
+    ...actual,
+    deleteStudentDocument: vi.fn(),
+    loadStudentDocuments: vi.fn().mockResolvedValue([]),
+    saveStudentDocument: vi.fn(),
+    deleteStudentDocument: vi.fn(),
+  }
+})
 
 // Fixture de alumnos usado para comprobar el orden de la lista y los límites de página.
 const students: Student[] = Array.from({ length: 16 }, (_, index) => {
@@ -18,9 +35,61 @@ const students: Student[] = Array.from({ length: 16 }, (_, index) => {
   }
 })
 
+const documentStudent: Student = {
+  id: 23,
+  nombres: 'Ana',
+  primerApellido: 'Pérez',
+  segundoApellido: 'González',
+  rut: '1234567-K',
+  apoderado: 'María Pérez',
+  telefono: '912345678',
+}
+
+const savedDocument: StudentDocument = {
+  id: '54',
+  studentId: documentStudent.id,
+  name: 'Certificado de discapacidad',
+  downloadUrl: '/api/documentos-estudiante/54/descargar/',
+  fileName: 'certificado.pdf',
+  uploadedAt: '2026-12-01',
+}
+
+const renderStudentDocumentRoutes = (
+  canManageStudentDocuments: boolean,
+  initialEntry = '/menu/alumnos/23/expedientes/nuevo',
+  documents: StudentDocument[] = [],
+) => {
+  vi.mocked(loadStudentDocuments).mockResolvedValue(documents)
+  return render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <Routes>
+        <Route
+          path="/menu/alumnos/:studentId/*"
+          element={
+            <AlumnosPage
+              students={[documentStudent]}
+              canEdit={false}
+              canEditSkills={false}
+              canManageStudentDocuments={canManageStudentDocuments}
+              pedagogicalSkills={[]}
+              onSkillDelete={vi.fn().mockResolvedValue(undefined)}
+              onStudentSave={vi.fn().mockResolvedValue(undefined)}
+              onStudentDelete={vi.fn().mockResolvedValue(undefined)}
+              onLogout={vi.fn()}
+            />
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
 describe('AlumnosPage', () => {
   afterEach(() => {
     cleanup() // Desmonta la página para aislar el siguiente escenario.
+    vi.mocked(deleteStudentDocument).mockReset()
+    vi.mocked(loadStudentDocuments).mockReset().mockResolvedValue([])
+    vi.mocked(saveStudentDocument).mockReset()
     vi.restoreAllMocks() // Restaura alertas u otros mocks del navegador.
   })
 
@@ -163,5 +232,103 @@ describe('AlumnosPage', () => {
 
     expect(alert).toHaveBeenCalledWith('RUT duplicado.') // La causa del rechazo se comunica explícitamente.
     expect(onStudentSave).not.toHaveBeenCalled() // Los datos duplicados nunca llegan al callback.
+  })
+
+  it('rechaza un expediente con una extensión no admitida', async () => {
+    vi.mocked(saveStudentDocument).mockResolvedValue(savedDocument)
+    const user = userEvent.setup({ applyAccept: false })
+    renderStudentDocumentRoutes(true)
+
+    await user.type(await screen.findByRole('textbox', { name: 'Nombre del recurso' }), 'Certificado')
+    await user.upload(
+      screen.getByLabelText(/Archivo/),
+      new File(['contenido'], 'programa.exe', { type: 'application/octet-stream' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Subir recurso' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('La extensión del archivo no está permitida')
+    expect(saveStudentDocument).not.toHaveBeenCalled()
+  })
+
+  it('requiere nombre y archivo, también cuando solo uno está vacío', async () => {
+    const user = userEvent.setup()
+    renderStudentDocumentRoutes(true)
+
+    await user.click(await screen.findByRole('button', { name: 'Subir recurso' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ingresa un nombre')
+
+    await user.type(screen.getByRole('textbox', { name: 'Nombre del recurso' }), 'Certificado')
+    await user.click(screen.getByRole('button', { name: 'Subir recurso' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Selecciona un archivo')
+
+    const nameInput = screen.getByRole('textbox', { name: 'Nombre del recurso' })
+    await user.clear(nameInput)
+    await user.upload(
+      screen.getByLabelText(/Archivo/),
+      new File(['contenido'], 'certificado.pdf', { type: 'application/pdf' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Subir recurso' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ingresa un nombre')
+    expect(saveStudentDocument).not.toHaveBeenCalled()
+  })
+
+  it('sube un recurso válido y vuelve a la ficha del alumno', async () => {
+    vi.mocked(saveStudentDocument).mockResolvedValue(savedDocument)
+    const user = userEvent.setup()
+    renderStudentDocumentRoutes(true)
+    const file = new File(['contenido'], 'certificado.pdf', { type: 'application/pdf' })
+
+    await user.type(await screen.findByRole('textbox', { name: 'Nombre del recurso' }), 'Certificado de discapacidad')
+    await user.upload(screen.getByLabelText(/Archivo/), file)
+    await user.click(screen.getByRole('button', { name: 'Subir recurso' }))
+
+    expect(saveStudentDocument).toHaveBeenCalledWith(
+      documentStudent.id,
+      null,
+      'Certificado de discapacidad',
+      file,
+    )
+    expect(await screen.findByRole('heading', { name: 'Ficha del alumno' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Descargar' })).toHaveAttribute(
+      'href',
+      savedDocument.downloadUrl,
+    )
+  })
+
+  it('descarta el formulario y permite que otros roles solo descarguen', async () => {
+    const user = userEvent.setup()
+    renderStudentDocumentRoutes(false, `/menu/alumnos/${documentStudent.id}`, [savedDocument])
+
+    expect(await screen.findByRole('link', { name: 'Descargar' })).toHaveAttribute(
+      'href',
+      savedDocument.downloadUrl,
+    )
+    expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Eliminar' })).not.toBeInTheDocument()
+
+    cleanup()
+    renderStudentDocumentRoutes(true)
+    await user.type(await screen.findByRole('textbox', { name: 'Nombre del recurso' }), 'Cambio temporal')
+    await user.click(screen.getByRole('button', { name: 'Descartar cambios' }))
+
+    expect(await screen.findByRole('heading', { name: 'Ana Pérez González' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Nombre del recurso' })).not.toBeInTheDocument()
+    expect(saveStudentDocument).not.toHaveBeenCalled()
+  })
+
+  it('permite a un administrador o psicólogo eliminar un expediente', async () => {
+    vi.mocked(deleteStudentDocument).mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderStudentDocumentRoutes(
+      true,
+      `/menu/alumnos/${documentStudent.id}`,
+      [savedDocument],
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Eliminar' }))
+    await user.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
+
+    expect(deleteStudentDocument).toHaveBeenCalledWith(savedDocument.id)
+    expect(await screen.findByText('Aún no hay expedientes disponibles.')).toBeInTheDocument()
   })
 })

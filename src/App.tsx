@@ -298,6 +298,7 @@ function App() {
                 students={students}
                 canEdit={isAdmin}
                 canEditSkills={isPsychologist}
+                canManageStudentDocuments={isAdmin || isPsychologist}
                 pedagogicalSkills={pedagogicalSkills}
                 onSkillDelete={handleSkillDelete}
                 onStudentSave={handleStudentSave}
@@ -313,6 +314,39 @@ function App() {
                 students={students}
                 canEdit={isAdmin}
                 canEditSkills={isPsychologist}
+                canManageStudentDocuments={isAdmin || isPsychologist}
+                pedagogicalSkills={pedagogicalSkills}
+                onSkillDelete={handleSkillDelete}
+                onStudentSave={handleStudentSave}
+                onStudentDelete={handleStudentDelete}
+                onLogout={handleLogout}
+              />
+            }
+          />
+          <Route
+            path="alumnos/:studentId/expedientes/nuevo"
+            element={
+              <AlumnosPage
+                students={students}
+                canEdit={isAdmin}
+                canEditSkills={isPsychologist}
+                canManageStudentDocuments={isAdmin || isPsychologist}
+                pedagogicalSkills={pedagogicalSkills}
+                onSkillDelete={handleSkillDelete}
+                onStudentSave={handleStudentSave}
+                onStudentDelete={handleStudentDelete}
+                onLogout={handleLogout}
+              />
+            }
+          />
+          <Route
+            path="alumnos/:studentId/expedientes/:documentId/editar"
+            element={
+              <AlumnosPage
+                students={students}
+                canEdit={isAdmin}
+                canEditSkills={isPsychologist}
+                canManageStudentDocuments={isAdmin || isPsychologist}
                 pedagogicalSkills={pedagogicalSkills}
                 onSkillDelete={handleSkillDelete}
                 onStudentSave={handleStudentSave}

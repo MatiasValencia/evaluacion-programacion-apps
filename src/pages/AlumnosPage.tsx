@@ -1,5 +1,11 @@
-import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import {
+  deleteStudentDocument,
+  loadStudentDocuments,
+  saveStudentDocument,
+  type StudentDocument,
+} from '../api-store'
 import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
 import { competencyTypeLabels, getCompetencyType, parseCompetencyType, type CompetencyType } from '../utils/competencies'
 import type { PedagogicalSkill } from './HabilidadesPedagogicasPage'
@@ -29,6 +35,35 @@ const emptyForm: StudentForm = {
   apoderado: '',
   telefono: '',
   foto: '',
+}
+
+const allowedDocumentExtensions = [
+  'pdf',
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'ppt',
+  'pptx',
+  'odt',
+  'ods',
+  'odp',
+  'rtf',
+  'txt',
+  'csv',
+]
+const acceptedDocumentTypes = allowedDocumentExtensions
+  .map((extension) => `.${extension}`)
+  .join(',')
+
+const getDocumentExtension = (file: File) =>
+  file.name.split('.').pop()?.toLocaleLowerCase() ?? ''
+
+const formatDocumentDate = (date: string) => {
+  const parsedDate = new Date(date)
+  return Number.isNaN(parsedDate.getTime())
+    ? date
+    : parsedDate.toLocaleDateString('es-CL')
 }
 
 const readStudentPhoto = async (file: File): Promise<string> => {
@@ -62,6 +97,7 @@ type AlumnosPageProps = {
   students: Student[]
   canEdit: boolean
   canEditSkills: boolean
+  canManageStudentDocuments?: boolean
   pedagogicalSkills: PedagogicalSkill[]
   onSkillDelete: (skillId: string) => Promise<void>
   onStudentSave: (student: Student) => Promise<void>
@@ -73,13 +109,15 @@ const AlumnosPage = ({
   students,
   canEdit,
   canEditSkills,
+  canManageStudentDocuments = false,
   pedagogicalSkills,
   onSkillDelete,
   onStudentSave,
   onStudentDelete,
   onLogout,
 }: AlumnosPageProps) => {
-  const { studentId } = useParams()
+  const { studentId, documentId } = useParams()
+  const location = useLocation()
   const navigate = useNavigate()
   const [form, setForm] = useState<StudentForm>(emptyForm)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -92,9 +130,42 @@ const AlumnosPage = ({
   const [isSaving, setIsSaving] = useState(false)
   const [nameSearch, setNameSearch] = useState('')
   const [photoError, setPhotoError] = useState('')
+  const [loadedStudentDocuments, setLoadedStudentDocuments] = useState<{
+    studentId: number
+    documents: StudentDocument[]
+  } | null>(null)
+  const [loadedDocumentsForStudent, setLoadedDocumentsForStudent] = useState<number | null>(null)
+  const [documentFormValues, setDocumentFormValues] = useState<{
+    locationKey: string
+    name: string
+    selectedFile: File | null
+  }>({ locationKey: '', name: '', selectedFile: null })
+  const [documentError, setDocumentError] = useState('')
+  const [isSavingDocument, setIsSavingDocument] = useState(false)
+  const [confirmingDocumentDeleteId, setConfirmingDocumentDeleteId] = useState<string | null>(null)
 
   const selectedStudentId = studentId === undefined ? null : Number(studentId)
   const selectedStudent = students.find((student) => student.id === selectedStudentId)
+  const isNewDocumentRoute = location.pathname.endsWith('/expedientes/nuevo')
+  const isEditingDocumentRoute = documentId !== undefined
+  const isDocumentForm = isNewDocumentRoute || isEditingDocumentRoute
+  const profilePath = `/menu/alumnos/${studentId}`
+  const studentDocuments =
+    loadedStudentDocuments !== null &&
+    loadedStudentDocuments.studentId === selectedStudent?.id
+      ? loadedStudentDocuments.documents
+      : []
+  const editingDocument = studentDocuments.find((document) => document.id === documentId)
+  const isLoadingStudentDocuments =
+    selectedStudent !== undefined && loadedDocumentsForStudent !== selectedStudent.id
+  const currentDocumentFormValues =
+    documentFormValues.locationKey === location.key
+      ? documentFormValues
+      : {
+          locationKey: location.key,
+          name: isEditingDocumentRoute ? editingDocument?.name ?? '' : '',
+          selectedFile: null,
+        }
   const studentCompetencies = pedagogicalSkills.filter(
     (competency) => competency.studentId === selectedStudent?.id,
   )
@@ -103,6 +174,34 @@ const AlumnosPage = ({
       competencyFilter === 'todas' ||
       getCompetencyType(competency.competencyType) === competencyFilter,
   )
+
+  const studentIdToLoadDocuments = selectedStudent?.id
+  useEffect(() => {
+    if (studentIdToLoadDocuments === undefined) return
+
+    let active = true
+    void loadStudentDocuments(studentIdToLoadDocuments)
+      .then((documents) => {
+        if (!active) return
+        setLoadedStudentDocuments({
+          studentId: studentIdToLoadDocuments,
+          documents,
+        })
+        setLoadedDocumentsForStudent(studentIdToLoadDocuments)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        console.error('No se pudieron cargar los expedientes del alumno.', error)
+        setLoadedDocumentsForStudent(studentIdToLoadDocuments)
+        setDocumentError(
+          error instanceof Error ? error.message : 'No se pudieron cargar los expedientes.',
+        )
+      })
+
+    return () => {
+      active = false
+    }
+  }, [studentIdToLoadDocuments])
 
   const filteredStudents = sortStudentsBySurname(
     students.filter((student) =>
@@ -220,6 +319,92 @@ const AlumnosPage = ({
     }
   }
 
+  const saveDocument = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!canManageStudentDocuments || selectedStudent === undefined || isSavingDocument) return
+
+    const trimmedName = currentDocumentFormValues.name.trim()
+    if (!trimmedName) {
+      setDocumentError('Ingresa un nombre para el recurso.')
+      return
+    }
+    if (isNewDocumentRoute && currentDocumentFormValues.selectedFile === null) {
+      setDocumentError('Selecciona un archivo para subir.')
+      return
+    }
+    if (
+      currentDocumentFormValues.selectedFile !== null &&
+      !allowedDocumentExtensions.includes(
+        getDocumentExtension(currentDocumentFormValues.selectedFile),
+      )
+    ) {
+      setDocumentError(
+        `La extensión del archivo no está permitida. Usa un documento compatible (${allowedDocumentExtensions.join(', ')}).`,
+      )
+      return
+    }
+    if (isEditingDocumentRoute && editingDocument === undefined) {
+      setDocumentError('No se encontró el recurso que intentas editar.')
+      return
+    }
+
+    setIsSavingDocument(true)
+    setDocumentError('')
+    try {
+      const savedDocument = await saveStudentDocument(
+        selectedStudent.id,
+        isEditingDocumentRoute ? documentId ?? null : null,
+        trimmedName,
+        currentDocumentFormValues.selectedFile ?? undefined,
+      )
+      setLoadedStudentDocuments((current) => {
+        const currentDocuments =
+          current?.studentId === selectedStudent.id ? current.documents : []
+        return {
+          studentId: selectedStudent.id,
+          documents: isEditingDocumentRoute
+            ? currentDocuments.map((document) =>
+                document.id === savedDocument.id ? savedDocument : document,
+              )
+            : [savedDocument, ...currentDocuments],
+        }
+      })
+      navigate(profilePath)
+    } catch (error: unknown) {
+      console.error('No se pudo guardar el expediente del alumno.', error)
+      setDocumentError(
+        error instanceof Error ? error.message : 'No se pudo guardar el expediente.',
+      )
+    } finally {
+      setIsSavingDocument(false)
+    }
+  }
+
+  const removeStudentDocument = async (document: StudentDocument) => {
+    if (!canManageStudentDocuments) return
+    try {
+      await deleteStudentDocument(document.id)
+      setLoadedStudentDocuments((current) => ({
+        studentId: selectedStudent?.id ?? 0,
+        documents: current !== null && current.studentId === selectedStudent?.id
+          ? current.documents.filter((item) => item.id !== document.id)
+          : [],
+      }))
+      setConfirmingDocumentDeleteId(null)
+      setDocumentError('')
+    } catch (error: unknown) {
+      console.error('No se pudo eliminar el expediente del alumno.', error)
+      setDocumentError(
+        error instanceof Error ? error.message : 'No se pudo eliminar el expediente.',
+      )
+    }
+  }
+
+  const discardDocumentChanges = () => {
+    setDocumentError('')
+    navigate(profilePath)
+  }
+
   if (studentId !== undefined && (!Number.isSafeInteger(selectedStudentId) || !selectedStudent)) {
     return <Navigate to="/menu/alumnos" replace />
   }
@@ -232,7 +417,11 @@ const AlumnosPage = ({
         <header className="dashboard-header students-header">
           <DashboardPageTitle>
             <h1>
-              {canEdit && isFormOpen
+              {isDocumentForm
+                ? isEditingDocumentRoute
+                  ? 'Editar recurso'
+                  : 'Agregar recurso'
+                : canEdit && isFormOpen
                 ? editingId === null ? 'Agregar alumno' : 'Editar alumno'
                 : selectedStudent ? 'Ficha del alumno' : 'Alumnos'}
             </h1>
@@ -359,6 +548,95 @@ const AlumnosPage = ({
                 </button>
               </div>
             </form>
+          </section>
+        ) : selectedStudent && isDocumentForm ? (
+          <section className="students-panel portal-resource-form-panel">
+            <Link className="portal-back-link" to={profilePath}>
+              Volver a la ficha del alumno
+            </Link>
+            {!canManageStudentDocuments ? (
+              <p role="alert">No tienes permisos para gestionar expedientes.</p>
+            ) : isLoadingStudentDocuments ? (
+              <p role="status">Cargando expediente…</p>
+            ) : isEditingDocumentRoute && editingDocument === undefined ? (
+              <p role="alert">
+                {documentError || 'No se encontró el recurso que intentas editar.'}
+              </p>
+            ) : (
+              <form className="portal-resource-form" onSubmit={saveDocument} noValidate>
+                <h2>
+                  {isEditingDocumentRoute
+                    ? 'Actualiza los datos del recurso'
+                    : 'Datos del recurso'}
+                </h2>
+                <label className="portal-resource-field">
+                  Nombre del recurso
+                  <input
+                    autoComplete="off"
+                    maxLength={150}
+                    name="nombre"
+                    required
+                    value={currentDocumentFormValues.name}
+                    onChange={(event) => {
+                      setDocumentFormValues({
+                        ...currentDocumentFormValues,
+                        name: event.target.value,
+                      })
+                      setDocumentError('')
+                    }}
+                  />
+                </label>
+                <label className="portal-resource-field">
+                  Archivo
+                  <input
+                    accept={acceptedDocumentTypes}
+                    name="archivo"
+                    required={!isEditingDocumentRoute}
+                    type="file"
+                    onChange={(event) => {
+                      setDocumentFormValues({
+                        ...currentDocumentFormValues,
+                        selectedFile: event.target.files?.[0] ?? null,
+                      })
+                      setDocumentError('')
+                    }}
+                  />
+                  {isEditingDocumentRoute && (
+                    <span className="portal-resource-help">
+                      Archivo actual: {editingDocument?.fileName}. Selecciona otro solo si
+                      quieres reemplazarlo.
+                    </span>
+                  )}
+                  {!isEditingDocumentRoute && (
+                    <span className="portal-resource-help">
+                      Formatos permitidos: {allowedDocumentExtensions.join(', ')}.
+                    </span>
+                  )}
+                </label>
+                {documentError && (
+                  <p className="portal-resource-error" role="alert">
+                    {documentError}
+                  </p>
+                )}
+                <div className="student-form-actions">
+                  <button className="primary-button" disabled={isSavingDocument} type="submit">
+                    {isSavingDocument
+                      ? 'Guardando…'
+                      : isEditingDocumentRoute
+                        ? 'Guardar cambios'
+                        : 'Subir recurso'}
+                  </button>
+                  <button
+                    className="secondary-button"
+                    disabled={isSavingDocument}
+                    onClick={discardDocumentChanges}
+                    type="button"
+                  >
+                    Descartar cambios
+                  </button>
+                </div>
+              </form>
+            )}
           </section>
         ) : selectedStudent ? (
           <section className="students-panel student-profile" aria-labelledby="student-profile-title">
@@ -497,6 +775,95 @@ const AlumnosPage = ({
                     </details>
                   ))}
                 </div>
+              )}
+            </section>
+
+            <section className="pedagogical-skills" aria-labelledby="student-documents-title">
+              <div className="pedagogical-skills-heading">
+                <div>
+                  <h3 id="student-documents-title">Expedientes del alumno</h3>
+                  <p>Documentos disponibles para consulta y descarga.</p>
+                </div>
+                {canManageStudentDocuments && (
+                  <Link
+                    className="primary-button portal-add-resource"
+                    to={`${profilePath}/expedientes/nuevo`}
+                  >
+                    <span aria-hidden="true">+</span> Agregar recurso
+                  </Link>
+                )}
+              </div>
+              {documentError && (
+                <p className="portal-resource-error" role="alert">
+                  {documentError}
+                </p>
+              )}
+              {isLoadingStudentDocuments ? (
+                <p role="status">Cargando expedientes…</p>
+              ) : studentDocuments.length === 0 ? (
+                <div className="students-empty-state pedagogical-skills-empty">
+                  <p>Aún no hay expedientes disponibles.</p>
+                  {canManageStudentDocuments && (
+                    <span>Agrega un documento para completar la ficha del alumno.</span>
+                  )}
+                </div>
+              ) : (
+                <ul className="portal-resource-list">
+                  {studentDocuments.map((document) => (
+                    <li className="portal-resource-row" key={document.id}>
+                      <div className="portal-resource-details">
+                        <strong>{document.name}</strong>
+                        <span>{document.fileName}</span>
+                        <small>Subido el {formatDocumentDate(document.uploadedAt)}</small>
+                      </div>
+                      <div className="portal-resource-actions">
+                        <a className="student-action-button" href={document.downloadUrl}>
+                          Descargar
+                        </a>
+                        {canManageStudentDocuments &&
+                          (confirmingDocumentDeleteId === document.id ? (
+                            <div
+                              className="student-delete-confirmation"
+                              role="group"
+                              aria-label={`Confirmar eliminación de ${document.name}`}
+                            >
+                              <span>¿Eliminar este recurso?</span>
+                              <button
+                                className="student-action-button student-delete-button"
+                                onClick={() => void removeStudentDocument(document)}
+                                type="button"
+                              >
+                                Sí, eliminar
+                              </button>
+                              <button
+                                className="student-action-button"
+                                onClick={() => setConfirmingDocumentDeleteId(null)}
+                                type="button"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              <Link
+                                className="student-action-button"
+                                to={`${profilePath}/expedientes/${document.id}/editar`}
+                              >
+                                Editar
+                              </Link>
+                              <button
+                                className="student-action-button student-delete-button"
+                                onClick={() => setConfirmingDocumentDeleteId(document.id)}
+                                type="button"
+                              >
+                                Eliminar
+                              </button>
+                            </>
+                          ))}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               )}
             </section>
 
