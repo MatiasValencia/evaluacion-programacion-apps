@@ -216,6 +216,7 @@
 
   .dashboard-shell .sidebar-account {
     position: relative;
+    right: auto;
   }
 
   .sidebar-account-toggle {
@@ -224,7 +225,8 @@
 
   .sidebar-account-menu {
     top: calc(100% + 6px);
-    right: 0;
+    right: auto;
+    left: 0;
   }
 
   .dashboard-page-title {
