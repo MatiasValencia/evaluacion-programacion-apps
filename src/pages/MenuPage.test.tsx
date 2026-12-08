@@ -28,6 +28,7 @@ const renderPage = (
   attendanceRecords: AttendanceRecord[] = [],
   evaluationGrades: EvaluationGrade[] = [],
   dashboardAssignments = assignments,
+  isLoading = false,
 ) => {
   render(
     <MemoryRouter initialEntries={['/menu']}>
@@ -36,6 +37,7 @@ const renderPage = (
         assignments={dashboardAssignments}
         attendanceRecords={attendanceRecords}
         evaluationGrades={evaluationGrades}
+        isLoading={isLoading}
         onLogout={vi.fn()}
       />
     </MemoryRouter>,
@@ -53,6 +55,15 @@ describe('MenuPage', () => {
     expect(screen.getByText('Alumnos totales').nextElementSibling).toHaveTextContent('1') // El conteo de alumnos refleja los datos compartidos.
     expect(screen.getByText('Aún no hay registros de asistencia.')).toBeInTheDocument() // El estado vacío de asistencia es explícito.
     expect(screen.getAllByText('Aún no hay notas registradas.')).toHaveLength(2) // Ambos rankings indican que no hay notas.
+  })
+
+  it('muestra un estado de carga en cada widget mientras se solicitan los datos', () => {
+    renderPage([], [], [], true)
+
+    expect(screen.getAllByText('Cargando...')).toHaveLength(7)
+    expect(screen.queryByText('Aún no hay registros de asistencia.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Aún no hay notas registradas.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Aún no hay asignaturas registradas.')).not.toBeInTheDocument()
   })
 
   it('resume asistencia, porcentajes y mejores y peores notas', () => {
