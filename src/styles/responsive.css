@@ -1,4 +1,4 @@
-@media (max-width: 900px) {
+@media (max-width: 900px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .hero,
   .benefits,
   .login-card {
@@ -19,7 +19,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .topbar {
     flex-direction: column;
     gap: 14px;

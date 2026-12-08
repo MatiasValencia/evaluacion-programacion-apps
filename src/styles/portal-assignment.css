@@ -198,7 +198,7 @@
   min-height: 40px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .portal-section-heading,
   .portal-resource-row {
     align-items: stretch;

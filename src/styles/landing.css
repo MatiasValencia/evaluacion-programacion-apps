@@ -172,7 +172,7 @@
   color: inherit;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .landing-layout {
     flex-direction: column;
     padding-top: 68px;
