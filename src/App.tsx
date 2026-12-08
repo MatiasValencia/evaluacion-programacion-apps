@@ -212,14 +212,6 @@ function App() {
     )
   }
 
-  if (isAuthorized && isDataLoading) {
-    return (
-      <main className="auth-loading" role="status">
-        Sincronizando los datos…
-      </main>
-    )
-  }
-
   if (isAuthorized && dataError !== null) {
     return (
       <main className="auth-loading" role="alert">
@@ -271,7 +263,18 @@ function App() {
           path="/menu"
           element={
             isAuthorized ? (
-              <Outlet />
+              isDataLoading ? (
+                <MenuPage
+                  students={[]}
+                  assignments={[]}
+                  attendanceRecords={[]}
+                  evaluationGrades={[]}
+                  isLoading
+                  onLogout={handleLogout}
+                />
+              ) : (
+                <Outlet />
+              )
             ) : authenticatedUser ? (
               <Navigate to="/acceso-denegado" replace />
             ) : (
@@ -287,6 +290,7 @@ function App() {
                 assignments={assignments}
                 attendanceRecords={attendanceRecords}
                 evaluationGrades={evaluationGrades}
+                isLoading={false}
                 onLogout={handleLogout}
               />
             }

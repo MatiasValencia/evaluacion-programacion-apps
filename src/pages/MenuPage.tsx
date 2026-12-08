@@ -10,6 +10,7 @@ type MenuPageProps = {
   assignments: Assignment[]
   attendanceRecords: AttendanceRecord[]
   evaluationGrades: EvaluationGrade[]
+  isLoading: boolean
   onLogout: () => void
 }
 
@@ -36,6 +37,7 @@ const MenuPage = ({
   assignments,
   attendanceRecords,
   evaluationGrades,
+  isLoading,
   onLogout,
 }: MenuPageProps) => {
   const recentAttendanceRecords = [...attendanceRecords]
@@ -59,11 +61,11 @@ const MenuPage = ({
           <div className="dashboard-stat-grid" aria-label="Resumen general">
             <article className="dashboard-stat-card">
               <span>Asignaturas totales</span>
-              <strong>{assignments.length}</strong>
+              <strong>{isLoading ? 'Cargando...' : assignments.length}</strong>
             </article>
             <article className="dashboard-stat-card">
               <span>Alumnos totales</span>
-              <strong>{students.length}</strong>
+              <strong>{isLoading ? 'Cargando...' : students.length}</strong>
             </article>
           </div>
 
@@ -76,7 +78,9 @@ const MenuPage = ({
               <NavLink to="/menu/asistencia">Ver asistencia</NavLink>
             </div>
 
-            {recentAttendanceRecords.length === 0 ? (
+            {isLoading ? (
+              <p className="dashboard-empty-state" role="status">Cargando...</p>
+            ) : recentAttendanceRecords.length === 0 ? (
               <p className="dashboard-empty-state">Aún no hay registros de asistencia.</p>
             ) : (
               <ul className="dashboard-record-list">
@@ -102,7 +106,9 @@ const MenuPage = ({
 
             <div className="dashboard-breakdown">
               <h3>Porcentaje de asistencia por asignatura</h3>
-              {assignments.length === 0 ? (
+              {isLoading ? (
+                <p className="dashboard-empty-state" role="status">Cargando...</p>
+              ) : assignments.length === 0 ? (
                 <p className="dashboard-empty-state">Aún no hay asignaturas registradas.</p>
               ) : (
                 <ul className="dashboard-breakdown-list">
@@ -167,7 +173,9 @@ const MenuPage = ({
                 ({ title, grades }) => (
                   <div className="dashboard-grade-ranking" key={title}>
                     <h3>{title}</h3>
-                    {grades.length === 0 ? (
+                    {isLoading ? (
+                      <p className="dashboard-empty-state" role="status">Cargando...</p>
+                    ) : grades.length === 0 ? (
                       <p className="dashboard-empty-state">Aún no hay notas registradas.</p>
                     ) : (
                       <ol className="dashboard-grade-list">
@@ -195,7 +203,9 @@ const MenuPage = ({
 
             <div className="dashboard-breakdown">
               <h3>Porcentaje de notas por asignatura</h3>
-              {assignments.length === 0 ? (
+              {isLoading ? (
+                <p className="dashboard-empty-state" role="status">Cargando...</p>
+              ) : assignments.length === 0 ? (
                 <p className="dashboard-empty-state">Aún no hay asignaturas registradas.</p>
               ) : (
                 <ul className="dashboard-breakdown-list">
