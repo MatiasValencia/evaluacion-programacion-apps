@@ -10,7 +10,7 @@ import {
   type UserRole,
 } from '../api'
 import type { Assignment } from './AsignaturasPage'
-import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
+import DashboardTopbar, { DashboardPageTitle } from '../components/DashboardTopbar'
 import Pagination from '../components/Pagination'
 import { sortAssignmentsByName } from '../utils/list-order'
 import { usePagination } from '../utils/pagination'
@@ -149,7 +149,7 @@ const UsersPage = ({ user, assignments, onLogout }: UsersPageProps) => {
 
   return (
     <div className="dashboard-shell">
-      <DashboardSidebar onLogout={onLogout} />
+      <DashboardTopbar onLogout={onLogout} />
       <main className="dashboard-content">
         <header className="dashboard-header students-header">
           <DashboardPageTitle>

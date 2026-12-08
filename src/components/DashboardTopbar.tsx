@@ -11,11 +11,11 @@ const menuItems = [
   { to: '/menu/evaluaciones', label: 'Evaluaciones' },
 ]
 
-type DashboardSidebarProps = {
+type DashboardTopbarProps = {
   onLogout: () => void
 }
 
-const DashboardSidebar = ({ onLogout }: DashboardSidebarProps) => {
+const DashboardTopbar = ({ onLogout }: DashboardTopbarProps) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
   const user = useContext(AuthContext)
@@ -129,4 +129,4 @@ export const DashboardPageTitle = ({ children }: DashboardPageTitleProps) => {
   )
 }
 
-export default DashboardSidebar
+export default DashboardTopbar

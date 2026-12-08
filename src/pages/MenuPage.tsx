@@ -3,7 +3,7 @@ import type { Student } from './AlumnosPage'
 import type { Assignment } from './AsignaturasPage'
 import type { AttendanceRecord } from './AsistenciaPage'
 import type { EvaluationGrade } from './EvaluacionesPage'
-import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
+import DashboardTopbar, { DashboardPageTitle } from '../components/DashboardTopbar'
 
 type MenuPageProps = {
   students: Student[]
@@ -46,7 +46,7 @@ const MenuPage = ({
 
   return (
     <div className="dashboard-shell">
-      <DashboardSidebar onLogout={onLogout} />
+      <DashboardTopbar onLogout={onLogout} />
 
       <main className="dashboard-content">
         <header className="dashboard-header students-header">

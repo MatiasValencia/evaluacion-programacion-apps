@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { AppUser, UserProfileChanges } from '../api'
-import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
+import DashboardTopbar, { DashboardPageTitle } from '../components/DashboardTopbar'
 
 type UserSettingsPageProps = {
   user: AppUser
@@ -57,7 +57,7 @@ const UserSettingsPage = ({ user, onUserUpdate, onLogout }: UserSettingsPageProp
 
   return (
     <div className="dashboard-shell">
-      <DashboardSidebar onLogout={onLogout} />
+      <DashboardTopbar onLogout={onLogout} />
       <main className="dashboard-content">
         <header className="dashboard-header students-header">
           <DashboardPageTitle>

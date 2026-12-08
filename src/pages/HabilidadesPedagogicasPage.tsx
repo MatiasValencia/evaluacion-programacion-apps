@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
+import DashboardTopbar, { DashboardPageTitle } from '../components/DashboardTopbar'
 import {
   competencyTypeLabels,
   competencyTypes,
@@ -78,7 +78,7 @@ const SkillForm = ({ student, skill, onSkillSave, onLogout }: SkillFormProps) =>
 
   return (
     <div className="dashboard-shell">
-      <DashboardSidebar onLogout={onLogout} />
+      <DashboardTopbar onLogout={onLogout} />
       <main className="dashboard-content">
         <header className="dashboard-header students-header">
           <DashboardPageTitle>

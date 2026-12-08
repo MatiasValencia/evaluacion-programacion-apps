@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from 'react'
 import { NavLink } from 'react-router-dom'
-import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
+import DashboardTopbar, { DashboardPageTitle } from '../components/DashboardTopbar'
 import { matchesSearch } from '../utils/search'
 import Pagination from '../components/Pagination'
 import { sortAssignmentsByName, sortStudentsBySurname } from '../utils/list-order'
@@ -251,7 +251,7 @@ const EvaluacionesPage = ({
 
   return (
     <div className="dashboard-shell">
-      <DashboardSidebar onLogout={onLogout} />
+      <DashboardTopbar onLogout={onLogout} />
 
       <main className="dashboard-content">
         <header className="dashboard-header students-header">
