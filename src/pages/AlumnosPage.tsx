@@ -6,7 +6,7 @@ import {
   saveStudentDocument,
   type StudentDocument,
 } from '../api-store'
-import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
+import DashboardTopbar, { DashboardPageTitle } from '../components/DashboardTopbar'
 import { competencyTypeLabels, getCompetencyType, parseCompetencyType, type CompetencyType } from '../utils/competencies'
 import type { PedagogicalSkill } from './HabilidadesPedagogicasPage'
 import { matchesSearch } from '../utils/search'
@@ -411,7 +411,7 @@ const AlumnosPage = ({
 
   return (
     <div className="dashboard-shell">
-      <DashboardSidebar onLogout={onLogout} />
+      <DashboardTopbar onLogout={onLogout} />
 
       <main className="dashboard-content">
         <header className="dashboard-header students-header">

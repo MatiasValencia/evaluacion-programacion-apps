@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
+import DashboardTopbar, { DashboardPageTitle } from '../components/DashboardTopbar'
 import { matchesSearch } from '../utils/search'
 import type { Student } from './AlumnosPage'
 import type { EvaluationGrade } from './EvaluacionesPage'
@@ -290,7 +290,7 @@ const AsignaturasPage = ({
 
   return (
     <div className="dashboard-shell">
-      <DashboardSidebar onLogout={onLogout} />
+      <DashboardTopbar onLogout={onLogout} />
 
       <main className="dashboard-content">
         <header className="dashboard-header students-header">

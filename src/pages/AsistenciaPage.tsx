@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import DashboardSidebar, { DashboardPageTitle } from '../components/DashboardSidebar'
+import DashboardTopbar, { DashboardPageTitle } from '../components/DashboardTopbar'
 import { matchesSearch } from '../utils/search'
 import Pagination from '../components/Pagination'
 import { compareStudentSurnames, sortAssignmentsByName } from '../utils/list-order'
@@ -407,7 +407,7 @@ const AsistenciaPage = ({
 
   return (
     <div className="dashboard-shell">
-      <DashboardSidebar onLogout={onLogout} />
+      <DashboardTopbar onLogout={onLogout} />
 
       <main className="dashboard-content">
         <header className="dashboard-header students-header">
